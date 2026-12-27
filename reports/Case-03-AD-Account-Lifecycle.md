@@ -1,25 +1,25 @@
-# Case 03 — Could I trace Ethan Carter from account creation to disablement?
+# 03 · Why did Ethan’s name change in the middle of the timeline?
 
-DC01 · December 24, 2026 · MST · Active Directory lab
+DC01 · December 24, 2026 · MST
 
-Wazuh captured four successful changes by Administrator. I checked the group changes against the membership list in Active Directory Users and Computers.
+I created Ethan Carter in the Finance OU, added him to the Finance group, removed him and disabled the account. I knew there should be four changes. Only two rows in the [CSV](../evidence/Case-03-AD-Account-Lifecycle-Timeline.csv) contain the text `ethan.carter`.
 
-| Time | Event | Change |
-|---|---|---|
-| 14:14:24 | 4720 | Created `ethan.carter` in the Finance OU |
-| 14:18:45 | 4728 | Added Ethan Carter to `GG_Finance_Users` |
-| 14:21:36 | 4729 | Removed Ethan Carter from the group |
-| 14:24:07 | 4725 | Disabled `ethan.carter` |
+| Time | Event | Literal value of `user.target.name` | Action by Administrator |
+|---|---|---|---|
+| 14:14:24 | 4720 | `ethan.carter` | Created the account |
+| 14:18:45 | 4728 | `Ethan Carter` | Added to `GG_Finance_Users` |
+| 14:21:36 | 4729 | `Ethan Carter` | Removed from `GG_Finance_Users` |
+| 14:24:07 | 4725 | `ethan.carter` | Disabled the account |
 
-**Investigation note.** The account events used the sign-in name, while the group events displayed the full name. I searched by host and event code first, then checked both forms of the name against the Finance account. A filter limited to `ethan.carter` would have missed the membership changes.
+## How I connected the four rows
 
-**Outcome.** The lab account remained in the Finance OU with a disabled account icon. The final Finance group list excluded Ethan. This verifies removal from the tested group and account disablement. Other access paths and existing sessions were outside the exercise.
+I searched DC01 by event code first. The [new user dialog](../screenshots/29-AD-Ethan-Carter-Account-Setup.webp) showed the display name and sign-in name together. That gave me a way to connect the two spellings in this controlled test. In a larger directory I’d check the account SID in the source records before combining events for people with similar names.
 
-**Evidence.** DC01 Discover timeline and Finance OU and group screenshots. Associated export — [Case-03-AD-Account-Lifecycle-Timeline.csv](../evidence/Case-03-AD-Account-Lifecycle-Timeline.csv).
+I used two separate checks at the end. Ethan was absent from the [Finance group list](../screenshots/33-AD-Finance-Group-After-Removal.png), and the [Finance OU](../screenshots/35-AD-Ethan-Carter-Account-Disabled.webp) still showed his disabled account. The group list alone couldn’t tell me whether he could still sign in.
 
 ## Reproduce the search
 
-In Wazuh Discover, select `wazuh-events-v5*` and set the absolute time range to the displayed date and times above. Use DQL and sort by time ascending.
+In Wazuh Discover, select `wazuh-events-v5*` and use December 24, 14:13–14:26 (2026, dashboard time). Sort by time ascending.
 
 ```text
 wazuh.agent.name:"DC01" AND (event.code:"4720" OR event.code:"4728" OR event.code:"4729" OR event.code:"4725")

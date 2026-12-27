@@ -1,25 +1,30 @@
-# Case 02 — Did the failed logons lead to a successful sign-in under the same name?
+# 02 · Did the account with four failures ever sign in?
 
-CLIENT01 · December 23, 2026 · Wazuh display time · Active Directory lab
+CLIENT01 · December 23, 2026 · Discover display time
 
-The eight records split across two usernames. The lab operator confirmed entering `tekadmin` several times on CLIENT01.
+I recognized `tekadmin` because I had entered it several times during the exercise. I wanted to check whether the successful records at the end of the timeline belonged to that name.
 
-| Time | Event | Count | Account |
+| Time | Event | Count | Name and field |
 |---|---|---:|---|
-| 17:39:12–17:39:42 | 4625 | 4 | tekadmin |
-| 17:40:22 | 4625 | 1 | labadmin |
-| 17:40:23 | 4624 | 2 | LabAdmin |
-| 17:40:23 | 4672 | 1 | LabAdmin |
+| 17:39:12–17:39:42 | 4625 | 4 | `tekadmin` in `user.target.name` |
+| 17:40:22 | 4625 | 1 | `labadmin` in `user.target.name` |
+| 17:40:23 | 4624 | 2 | `LabAdmin` in `user.target.name` |
+| 17:40:23 | 4672 | 1 | `LabAdmin` in `user.name` |
 
-I checked the raw XML for record 24962. It showed `tekadmin`, target domain `CLIENT01`, substatus `0xc0000064`, process `consent.exe` and address `::1`. The later failure for `labadmin` had a different status, `0xc000010b`. I kept those failure reasons separate.
+## Why I opened the raw events
 
-**Disposition.** Likely benign lab activity. No successful tekadmin logon appeared in this result set. Grouping all five failures under LabAdmin would have overstated the evidence for repeated attempts against that account.
+The [CSV](../evidence/Case-02-Authentication-Event-Timeline.csv) shows the account names and outcomes. I went back to the Windows records for the failure details.
 
-**Evidence.** CLIENT01 Security records, Wazuh results and operator confirmation. Associated export — [Case-02-Authentication-Event-Timeline.csv](../evidence/Case-02-Authentication-Event-Timeline.csv).
+- **Record 24962.** I matched the [PowerShell result](../screenshots/21-Windows-Failed-Logon-History-4625.webp) to the [XML in Discover](../screenshots/23-Wazuh-Unknown-Username-4625.webp). The target was `CLIENT01\\tekadmin`. The XML showed substatus `0xc0000064`, logon type 2, `consent.exe` and the loopback address `::1`.
+- **Record 24975.** The [labadmin failure](../screenshots/25-Wazuh-Invalid-Logon-Type-4625.webp) showed status `0xc000010b` and logon type 11. I kept it separate from the earlier tekadmin failures.
+
+I also checked the two failures displayed at 17:39:42. The export has different fractional timestamps for those rows. I counted them as separate records without assuming each row represented a separate password entry.
+
+**My assessment:** likely benign activity in this lab. I knew I had tried the wrong username, and none of the eight rows showed a successful sign-in for tekadmin. I wouldn’t have that first-hand context when reviewing another person’s workstation.
 
 ## Reproduce the search
 
-In Wazuh Discover, select `wazuh-events-v5*` and set the absolute time range to the displayed date and times above. Use DQL and sort by time ascending.
+In Wazuh Discover, select `wazuh-events-v5*` and use December 23, 17:38–17:42 (2026, dashboard time). Sort by time ascending.
 
 ```text
 wazuh.agent.name:"CLIENT01" AND (event.code:"4624" OR event.code:"4625" OR event.code:"4672") AND (user.target.name:"tekadmin" OR user.target.name:"labadmin" OR user.target.name:"LabAdmin" OR user.name:"LabAdmin" OR user.name:"labadmin")

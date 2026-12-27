@@ -1,25 +1,33 @@
-# Active Directory security monitoring with Wazuh
+# Investigating Windows sign-ins and Active Directory changes with Wazuh
 
-A Finance employee appeared in the HR access group. I used Windows Security events on DC01 to identify the administrator account that made the change, measure how long the membership lasted, and verify its removal in Active Directory.
+I entered `tekadmin` a few times on my Windows test machine. Later, the Wazuh timeline showed five failed logons, two successes and a special privileges event, all within about 71 seconds. How many of those failures actually involved the account that signed in?
 
-This was a controlled exercise with fictional accounts. I ran four investigations using manual searches in Wazuh Discover. Each report includes the query, the evidence I used and the limits of the finding.
+![CLIENT01 results showing four failures for tekadmin, one for labadmin and three successful events for LabAdmin](screenshots/24-Wazuh-CLIENT01-Authentication-Timeline.webp)
 
-## Featured investigation · HR group membership
+**One.** I read the results from the bottom up. The first four failures were for `tekadmin`. The fifth was for `labadmin`, followed by two successful logon records for `LabAdmin`. Then the target column went blank.
 
-![DC01 recorded Administrator adding Emma Wilson to GG_HR_Users at 21:40:39 and removing her at 21:43:30](screenshots/42-Wazuh-Emma-Wilson-HR-Membership-Timeline.webp)
+That last row was the one I would have missed by filtering only on `user.target.name`. In the privilege event, LabAdmin appeared under `user.name`. I kept both fields in the search and checked the underlying Windows records before drawing a conclusion.
 
-On December 24, 2026, DC01 recorded **2 minutes 51 seconds** between the group addition and removal. I compared Emma’s [original memberships](screenshots/38-AD-Emma-Wilson-Baseline-Membership.webp) with the [HR group list](screenshots/39-AD-Emma-Wilson-Added-to-HR.png) and [final memberships](screenshots/41-AD-Emma-Wilson-Membership-After-Removal.webp). Finance membership remained in place. Whether Emma opened any HR files remains unknown.
+[Read the sign-in investigation](reports/Case-02-Authentication-Triage.md) · [Check the eight CSV rows](evidence/Case-02-Authentication-Event-Timeline.csv)
 
-[Read the investigation](reports/Case-04-HR-Group-Remediation.md) · [Inspect the two events](evidence/Case-04-Unauthorized-Group-Membership-Timeline.csv)
+## Four questions I used the logs to answer
 
-## Investigations
+I ran these exercises in a VirtualBox lab with fictional accounts. I searched Windows events manually in Wazuh Discover. Each report includes the DQL query and the records I used.
 
-| Report | Finding | Evidence |
-|---|---|---|
-| [01 · Privileged logon](reports/Case-01-Privileged-Logon.md) | Two linked logons appeared within one second. The 4672 record identified the session that received special privileges. | [4 events](screenshots/20-Wazuh-LabAdmin-Authentication-Timeline.webp) |
-| [02 · Authentication failures](reports/Case-02-Authentication-Triage.md) | Four failures targeted tekadmin and one targeted labadmin. Only LabAdmin had successful logons in the results. | [8 rows](evidence/Case-02-Authentication-Event-Timeline.csv) |
-| [03 · Account lifecycle](reports/Case-03-AD-Account-Lifecycle.md) | Ethan Carter appeared under his sign-in name and display name across account creation, group changes and disablement. | [4 rows](evidence/Case-03-AD-Account-Lifecycle-Timeline.csv) |
-| [04 · Cross-department access](reports/Case-04-HR-Group-Remediation.md) | The same administrator account added and removed the simulated unauthorized membership. | [2 rows](evidence/Case-04-Unauthorized-Group-Membership-Timeline.csv) |
+| Investigation | What helped me answer it |
+|---|---|
+| [01 · Which session received special privileges?](reports/Case-01-Privileged-Logon.md) | Both logons showed the same second. I matched the logon ID in event 4672 to the linked sessions in 4624. |
+| [02 · Which account failed and which succeeded?](reports/Case-02-Authentication-Triage.md) | The target names split the failures into two groups. The raw XML showed different failure details. |
+| [03 · Where did Ethan’s group changes go?](reports/Case-03-AD-Account-Lifecycle.md) | Searching for `ethan.carter` alone would miss the two rows that used `Ethan Carter`. |
+| [04 · How long was Emma in the HR group?](reports/Case-04-HR-Group-Remediation.md) | I paired the addition and removal on DC01, then checked her memberships in Active Directory. |
+
+## What changed between my access review and this lab
+
+In my [access review](https://github.com/TEKKKKK/ad-access-review-remediation-lab), I signed in as Emma and tried to open the HR share. Here I repeated the group change and looked at what a reviewer could reconstruct after I had already removed her.
+
+![DC01 timeline showing the addition and removal of Emma Wilson from GG_HR_Users](screenshots/42-Wazuh-Emma-Wilson-HR-Membership-Timeline.webp)
+
+Emma’s final membership list looked just like her starting list. The [two DC01 events](evidence/Case-04-Unauthorized-Group-Membership-Timeline.csv) preserved the **2 minutes 51 seconds** in between. They identified the account that made the changes. I’d need separate file activity records to say whether Emma opened anything during that interval.
 
 ## Lab topology
 
@@ -43,7 +51,4 @@ WAZUH01 hosted the Wazuh 5.0 manager, indexer and dashboard. CLIENT01 and DC01 e
 
 The CSV files contain selected columns in newest-first order. The reports reconstruct events in chronological order. The [screenshot collection](screenshots/) includes setup and raw event details absent from the CSV exports.
 
-## Related labs
-
-- [Identity and access management](https://github.com/TEKKKKK/active-directory-iam-lab) documents how group membership controls departmental shares.
-- [Access review and remediation](https://github.com/TEKKKKK/ad-access-review-remediation-lab) tests effective share access from CLIENT01. Here I investigated the directory changes recorded by DC01.
+[How I set up the department groups and file permissions](https://github.com/TEKKKKK/active-directory-iam-lab)
