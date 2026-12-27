@@ -1,0 +1,3 @@
+"@timestamp","event.action","event.code","event.outcome","group.name","user.name","user.target.name"
+"Dec 24, 2026 @ 21:43:30.990558995","user-removed-from-group","4729","success","GG_HR_Users","Administrator","Emma Wilson"
+"Dec 24, 2026 @ 21:40:39.959373057","user-added-to-group","4728","success","GG_HR_Users","Administrator","Emma Wilson"

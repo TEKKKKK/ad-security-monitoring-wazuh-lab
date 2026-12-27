@@ -1,0 +1,5 @@
+"@timestamp","event.action","event.code","event.outcome","user.name","user.target.name","group.name"
+"Dec 24, 2026 @ 14:24:07.579799644","user-disabled","4725","success","Administrator","ethan.carter"," - "
+"Dec 24, 2026 @ 14:21:36.745014785","user-removed-from-group","4729","success","Administrator","Ethan Carter","GG_Finance_Users"
+"Dec 24, 2026 @ 14:18:45.899484536","user-added-to-group","4728","success","Administrator","Ethan Carter","GG_Finance_Users"
+"Dec 24, 2026 @ 14:14:24.513395819","user-created","4720","success","Administrator","ethan.carter"," - "
